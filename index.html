@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dojo Bushido | Escola de Karatê em São Paulo</title>
+    <meta name="description" content="Aprenda Karatê tradicional e autodefesa. Aulas para todas as idades. Agende sua aula experimental gratuita e venha treinar no melhor Dojo da região.">
+    
+    <!-- Fonts: Oswald para títulos e Roboto para corpo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Scripts de Lógica -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-logic.js"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        body { background-color: #FFFFFF; color: #111111; scroll-behavior: smooth; }
+        .fade-in { animation: fadeIn 1.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="font-sans" x-data="{ 
+    view: 'public',
+    profile: null,
+    alunos: [],
+    async init() {
+        this.profile = await DojoApp.getMyProfile();
+        if (this.profile) {
+            this.view = this.profile.role === 'admin' ? 'admin' : 'student';
+            if (this.profile.role === 'admin') this.fetchAlunos();
+        }
+    },
+    async register(email, password, name) {
+        try {
+            await DojoApp.signUp(email, password, name);
+            alert('Conta criada! Verifique seu e-mail (se habilitado) ou tente logar.');
+            this.view = 'login';
+        } catch (e) {
+            alert('Erro no cadastro: ' + e.message);
+        }
+    },
+    async login(email, password) {
+        try {
+            await DojoApp.signIn(email, password);
+            await this.init();
+        } catch (e) {
+            alert('Erro ao entrar: ' + e.message);
+        }
+    },
+    async fetchAlunos() {
+        this.alunos = await DojoApp.getAlunos();
+    }
+}" x-init="init()">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-karate-black text-white shadow-2xl">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="text-2xl font-oswald font-bold tracking-tighter italic cursor-pointer" @click="view = 'public'">
+                DOJO<span class="text-karate-red">BUSHIDO</span>
+            </div>
+            
+            <div class="hidden md:flex space-x-8 text-sm uppercase font-bold tracking-widest">
+                <template x-if="!profile && view !== 'login'">
+                    <a href="#horarios" class="hover:text-karate-red transition">Horários</a>
+                </template>
+                <button x-show="!profile && view !== 'login' && view !== 'register'" @click="view = 'login'" class="hover:text-karate-red transition font-bold">Acessar Portal</button>
+                <template x-if="profile">
+                    <button @click="DojoApp.signOut()" class="hover:text-karate-red transition">Sair</button>
+                </template>
+            </div>
+
+            <a href="https://wa.me/5511999999999?text=Olá! Gostaria de agendar uma aula experimental gratuita." class="bg-karate-red text-white px-6 py-3 font-oswald uppercase tracking-widest hover:bg-white hover:text-karate-red transition duration-300">
+                Aula Experimental
+            </a>
+        </div>
+    </nav>
+
+    <!-- Tela de Login -->
+    <div x-show="view === 'login'" class="pt-32 pb-24 max-w-md mx-auto px-6 min-h-screen fade-in">
+        <div class="bg-white p-8 border-2 border-karate-black shadow-2xl">
+            <h2 class="text-3xl font-oswald uppercase mb-6 text-center">Portal do <span class="text-karate-red">Aluno</span></h2>
+            <form @submit.prevent="login($event.target.email.value, $event.target.password.value)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-gray-400">E-mail</label>
+                    <input type="email" name="email" required class="w-full border-2 border-gray-100 p-3 focus:border-karate-red outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-gray-400">Senha</label>
+                    <input type="password" name="password" required class="w-full border-2 border-gray-100 p-3 focus:border-karate-red outline-none transition">
+                </div>
+                <button type="submit" class="w-full bg-karate-black text-white py-4 font-oswald uppercase tracking-widest hover:bg-karate-red transition duration-500">
+                    Entrar no Dojo
+                </button>
+            </form>
+            <button @click="view = 'register'" class="w-full mt-4 text-[10px] uppercase text-gray-400 hover:text-karate-red tracking-widest">Não tem conta? Criar Agora</button>
+            <button @click="view = 'public'" class="w-full mt-2 text-[10px] uppercase text-gray-400 hover:text-karate-black tracking-widest">Voltar para o site</button>
+        </div>
+    </div>
+
+    <!-- Tela de Cadastro -->
+    <div x-show="view === 'register'" class="pt-32 pb-24 max-w-md mx-auto px-6 min-h-screen fade-in">
+        <div class="bg-white p-8 border-2 border-karate-black shadow-2xl">
+            <h2 class="text-3xl font-oswald uppercase mb-6 text-center">Criar <span class="text-karate-red">Conta</span></h2>
+            <form @submit.prevent="register($event.target.email.value, $event.target.password.value, $event.target.fullname.value)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-gray-400">Nome Completo</label>
+                    <input type="text" name="fullname" required class="w-full border-2 border-gray-100 p-3 focus:border-karate-red outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-gray-400">E-mail</label>
+                    <input type="email" name="email" required class="w-full border-2 border-gray-100 p-3 focus:border-karate-red outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-gray-400">Senha</label>
+                    <input type="password" name="password" required class="w-full border-2 border-gray-100 p-3 focus:border-karate-red outline-none transition">
+                </div>
+                <button type="submit" class="w-full bg-karate-red text-white py-4 font-oswald uppercase tracking-widest hover:bg-karate-black transition duration-500">
+                    Registrar no Dojo
+                </button>
+            </form>
+            <button @click="view = 'login'" class="w-full mt-4 text-[10px] uppercase text-gray-400 hover:text-karate-black tracking-widest">Já tem conta? Entrar</button>
+        </div>
+    </div>
+
+    <!-- Site Público -->
+    <main x-show="view === 'public'" class="fade-in">
+        <!-- Hero Section -->
+        <section class="relative h-[90vh] flex items-center bg-karate-black overflow-hidden">
+            <div class="absolute inset-0 z-0">
+                <img src="https://images.unsplash.com/photo-1555597673-b21d5c935865?auto=format&fit=crop&q=80" alt="Karatê Dojo" class="w-full h-full object-cover opacity-40">
+            </div>
+            
+            <div class="max-w-7xl mx-auto px-6 relative z-10 text-white">
+                <div class="max-w-3xl">
+                    <span class="bg-karate-red text-white uppercase px-3 py-1 text-xs font-bold tracking-widest mb-4 inline-block">Tradição Shotokan em São Paulo</span>
+                    <h1 class="text-6xl md:text-8xl font-oswald font-bold leading-none mb-6 uppercase">
+                        Forje seu corpo <br><span class="text-karate-red">Domine sua mente.</span>
+                    </h1>
+                    <p class="text-xl text-gray-300 mb-10 leading-relaxed font-light max-w-xl">
+                        Desenvolva disciplina, foco e autodefesa com mestres certificados. Turmas específicas para crianças, jovens e adultos.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#horarios" class="bg-white text-karate-black px-8 py-4 font-bold uppercase tracking-widest hover:bg-karate-red hover:text-white transition">Ver Horários</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Horários -->
+        <section id="horarios" class="py-24 bg-white">
+            <div class="max-w-7xl mx-auto px-6">
+                <h2 class="text-4xl font-oswald font-bold mb-12 uppercase border-l-8 border-karate-red pl-4">Grade de Treinos</h2>
+                <div class="overflow-x-auto shadow-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-karate-black text-white uppercase text-sm font-oswald tracking-widest">
+                                <th class="p-6">Horário</th>
+                                <th class="p-6">Segunda / Quarta</th>
+                                <th class="p-6">Terça / Quinta</th>
+                                <th class="p-6">Sábado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-700 font-light">
+                            <tr class="border-b">
+                                <td class="p-6 font-bold bg-gray-50">08:00 - 09:30</td>
+                                <td class="p-6">Adulto Iniciante</td>
+                                <td class="p-6">Defesa Pessoal</td>
+                                <td class="p-6 text-karate-red font-bold">Treino Livre</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="p-6 font-bold bg-gray-50">16:00 - 17:30</td>
+                                <td class="p-6">Karatê Kids (5-10 anos)</td>
+                                <td class="p-6">Karatê Kids (5-10 anos)</td>
+                                <td class="p-6 italic text-gray-400">Sem aula</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="p-6 font-bold bg-gray-50">19:00 - 20:30</td>
+                                <td class="p-6 font-bold">Avançado / Faixa Preta</td>
+                                <td class="p-6 font-bold">Avançado / Faixa Preta</td>
+                                <td class="p-6 italic text-gray-400">Dojo Fechado</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Planos -->
+        <section id="planos" class="py-24 bg-karate-gray">
+            <div class="max-w-7xl mx-auto px-6 text-center">
+                <h2 class="text-4xl font-oswald font-bold mb-16 uppercase italic">Invista no seu <span class="text-karate-red">Desenvolvimento</span></h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                    <!-- Plano Mensal -->
+                    <div class="bg-white p-10 border-b-8 border-gray-300 shadow-lg">
+                        <h3 class="font-oswald text-2xl uppercase mb-4">Mensal</h3>
+                        <div class="text-4xl font-bold mb-6 italic">R$ 190<span class="text-sm font-normal text-gray-400"> /mês</span></div>
+                        <ul class="space-y-4 text-gray-600 mb-10 text-sm">
+                            <li>✓ 2 Aulas por semana</li>
+                            <li>✓ Acesso ao vestiário</li>
+                            <li>✓ Sem fidelidade</li>
+                        </ul>
+                        <button class="w-full border-2 border-karate-black py-3 font-bold uppercase hover:bg-karate-black hover:text-white transition">Selecionar</button>
+                    </div>
+                    <!-- Plano Anual -->
+                    <div class="bg-karate-black text-white p-10 border-b-8 border-karate-red shadow-2xl transform scale-105 relative">
+                        <span class="absolute top-0 right-0 bg-karate-red px-4 py-1 text-[10px] font-bold uppercase">Mais Escolhido</span>
+                        <h3 class="font-oswald text-2xl uppercase mb-4 text-karate-red">Anual (Black Belt)</h3>
+                        <div class="text-4xl font-bold mb-6 italic text-white">R$ 145<span class="text-sm font-normal text-gray-400"> /mês</span></div>
+                        <ul class="space-y-4 text-gray-300 mb-10 text-sm">
+                            <li>✓ Acesso Ilimitado</li>
+                            <li>✓ Kimono Oficial de Brinde</li>
+                            <li>✓ Workshops de Defesa Pessoal</li>
+                            <li>✓ Desconto em Seminários</li>
+                        </ul>
+                        <button class="w-full bg-karate-red py-3 font-bold uppercase hover:bg-white hover:text-karate-red transition">Matricular Agora</button>
+                    </div>
+                    <!-- Plano Kids -->
+                    <div class="bg-white p-10 border-b-8 border-gray-300 shadow-lg">
+                        <h3 class="font-oswald text-2xl uppercase mb-4">Kids</h3>
+                        <div class="text-4xl font-bold mb-6 italic">R$ 160<span class="text-sm font-normal text-gray-400"> /mês</span></div>
+                        <ul class="space-y-4 text-gray-600 mb-10 text-sm">
+                            <li>✓ 3 Aulas por semana</li>
+                            <li>✓ Acompanhamento pedagógico</li>
+                            <li>✓ Metodologia lúdica</li>
+                        </ul>
+                        <button class="w-full border-2 border-karate-black py-3 font-bold uppercase hover:bg-karate-black hover:text-white transition">Selecionar</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Área do Aluno (Simulação) -->
+    <div x-show="view === 'student'" class="pt-32 pb-24 max-w-4xl mx-auto px-6 min-h-screen fade-in">
+        <div class="bg-karate-gray p-8 border-l-4 border-karate-red mb-12 flex justify-between items-center">
+            <div>
+                <h2 class="text-3xl font-oswald uppercase">Bem-vindo, <span class="text-karate-red" x-text="profile?.full_name"></span></h2>
+                <p class="text-gray-500 italic">"O Karatê começa e termina com respeito."</p>
+            </div>
+            <button @click="DojoApp.signOut()" class="text-xs uppercase font-bold text-gray-400 hover:text-karate-black">Sair</button>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-white border p-8 shadow-sm">
+                <h4 class="font-oswald text-lg uppercase mb-6 border-b pb-2 text-gray-400">Financeiro</h4>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold uppercase">Status Atual</span>
+                    <span :class="profile?.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'" 
+                          class="px-3 py-1 rounded-full text-[10px] font-bold tracking-widest" 
+                          x-text="profile?.payment_status === 'paid' ? 'PAGO' : 'PENDENTE'"></span>
+                </div>
+            </div>
+            <div class="bg-white border p-8 shadow-sm">
+                <h4 class="font-oswald text-lg uppercase mb-6 border-b pb-2 text-gray-400">Evolução de Faixa</h4>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-bold uppercase" x-text="'Faixa ' + (profile?.belt || 'Branca')"></span>
+                </div>
+                <div class="w-full bg-gray-100 h-2 rounded-full">
+                    <div class="bg-karate-red h-2 rounded-full" style="width: 20%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Painel Admin (Simulação) -->
+    <div x-show="view === 'admin'" class="pt-32 pb-24 max-w-6xl mx-auto px-6 min-h-screen fade-in">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-oswald uppercase tracking-tighter">Gestão de <span class="text-karate-red">Alunos</span></h2>
+            <button class="bg-karate-black text-white px-4 py-2 text-xs uppercase font-bold tracking-widest hover:bg-karate-red transition">+ Novo Aluno</button>
+        </div>
+        
+        <div class="bg-white border shadow-xl overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 border-b text-[10px] uppercase font-bold tracking-widest text-gray-500">
+                    <tr>
+                        <th class="p-4">Aluno</th>
+                        <th class="p-4">Faixa</th>
+                        <th class="p-4">Plano</th>
+                        <th class="p-4">Status Pgto</th>
+                        <th class="p-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    <template x-for="aluno in alunos" :key="aluno.id">
+                        <tr class="border-b hover:bg-gray-50 transition">
+                            <td class="p-4 font-bold uppercase" x-text="aluno.full_name"></td>
+                            <td class="p-4 italic" x-text="aluno.belt"></td>
+                            <td class="p-4 uppercase text-[10px]">Padrão</td>
+                            <td class="p-4">
+                                <span :class="aluno.payment_status === 'paid' ? 'text-green-600' : 'text-red-500'" 
+                                      class="font-bold" 
+                                      x-text="aluno.payment_status === 'paid' ? 'EM DIA' : 'PENDENTE'"></span>
+                            </td>
+                            <td class="p-4"><button class="text-blue-500 hover:underline">Detalhes</button></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="py-12 bg-karate-black text-white/50 text-center text-[10px] uppercase tracking-[0.3em] border-t border-white/10">
+        © 2024 DOJO BUSHIDO - Disciplina, Respeito e Autoconfiança.
+    </footer>
+
+    <!-- Botão WhatsApp -->
+    <a href="https://wa.me/5511999999999" aria-label="Fale conosco no WhatsApp" class="fixed bottom-8 right-8 bg-[#25D366] text-white w-16 h-16 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform z-[100]">
+        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.588-5.946 0-6.556 5.332-11.891 11.891-11.891 3.181 0 6.167 1.24 8.413 3.488 2.246 2.248 3.484 5.232 3.484 8.402 0 6.556-5.332 11.891-11.891 11.891-2.01 0-3.991-.51-5.747-1.48l-6.349 1.699zm6.003-3.957l.431.256c1.147.683 2.409 1.045 3.71 1.045 3.914 0 7.098-3.186 7.098-7.098 0-1.894-.737-3.674-2.074-5.011-1.338-1.336-3.116-2.072-5.022-2.072-3.913 0-7.098 3.185-7.098 7.098 0 1.353.385 2.67 1.111 3.804l.281.437-1.05 3.829 3.921-1.052z"/></svg>
+    </a>
+
+</body>
+</html>
